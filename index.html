@@ -52,7 +52,14 @@ function abrirApp(K){$('st').textContent='Abrindo o painel…';
   return fetch('app.enc',{cache:'no-cache'}).catch(function(){return fetch('app.enc')}).then(function(r){if(!r.ok)throw new Error('app.enc '+r.status);return r.arrayBuffer()}).then(function(b){b=new Uint8Array(b);
     return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},K,b.slice(12))}).then(function(b){return inflate(new Uint8Array(b))}).then(function(h){
     if(link)sessionStorage.setItem('uai_sync_link',link);
-    montar(dec.decode(h))})}
+    return abrirPagina(dec.decode(h))})}
+/* grava o painel como uma página de verdade (app.html, servida só pelo cache deste aparelho) e vai para ela */
+function controlador(){if(!('serviceWorker' in navigator))return Promise.resolve(null);if(navigator.serviceWorker.controller)return Promise.resolve(navigator.serviceWorker.controller);
+  return new Promise(function(ok){var t=setTimeout(function(){ok(navigator.serviceWorker.controller)},4000);navigator.serviceWorker.addEventListener('controllerchange',function(){clearTimeout(t);ok(navigator.serviceWorker.controller)});
+    navigator.serviceWorker.ready.then(function(){if(navigator.serviceWorker.controller){clearTimeout(t);ok(navigator.serviceWorker.controller)}})})}
+function abrirPagina(html){return controlador().then(function(ctl){if(!ctl||!window.caches){montar(html);return}
+  var url=new URL('app.html',location.href).href;
+  return caches.open('uai-app').then(function(c){return c.put(url,new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8'}}))}).then(function(){location.replace('app.html')})}).catch(function(){montar(html)})}
 /* monta o painel nesta mesma página sem document.write (no iPhone, página reescrita por document.write pode não aceitar teclado) */
 function montar(html){var d=new DOMParser().parseFromString(html,'text/html');
   [].slice.call(d.documentElement.attributes).forEach(function(a){document.documentElement.setAttribute(a.name,a.value)});
@@ -79,13 +86,15 @@ function telaPrimeiro(){document.body.innerHTML='<div class="w"><div class="logo
         var sal=crypto.getRandomValues(new Uint8Array(16));
         return pbkdf(senha,sal,true).then(function(v){localStorage.setItem('uai_sync_verif',JSON.stringify({sal:b64(sal),it:IT,v:b64(new Uint8Array(v))}))})
           .then(function(){return idbPut('k',K)}).then(function(){delete P.k;sessionStorage.setItem('uai_sync_pendente',JSON.stringify({P:P}));link=null;
-            document.body.innerHTML='<div class="w spin"><div class="logo">UAI<b>!</b></div><div class="mu" id="st">Configurado ✓</div></div>';return abrirApp(K)})})})
+            document.body.innerHTML='<div class="w spin"><div class="logo">UAI<b>!</b></div><div class="mu" id="st">Configurado ✓</div></div>';return abrirApp(K).catch(telaErro)})})})
     .catch(function(e){m.className='msg er';m.textContent=e.message})}}
 
 if(!window.crypto||!crypto.subtle||typeof DecompressionStream==='undefined'){document.body.innerHTML='<div class="w"><div class="logo">UAI<b>!</b></div><p>Este navegador é antigo demais. Atualize o iOS (16.4 ou mais novo).</p></div>';return}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
 if(link&&ios&&!instalado){telaLinkNoSafari();return}
-idbGet('k').then(function(K){if(K)return abrirApp(K);telaPrimeiro()}).catch(function(e){telaPrimeiro()});
+function telaErro(e){document.body.innerHTML='<div class="w"><div class="logo">UAI<b>!</b></div><h2>Não consegui abrir o painel</h2><div class="card"><div class="mu">Detalhe (mande um print para o Claude):</div><pre style="white-space:pre-wrap;font-size:12px;color:#ff8a8a">'+String(e&&(e.stack||e.message)||e).replace(/[<&]/g,'')+'</pre><button id="rt">Tentar de novo</button><button class="o" id="rc">Configurar de novo (apaga a chave deste iPhone)</button></div></div>';
+  $('rt').onclick=function(){location.reload()};$('rc').onclick=function(){if(confirm('Apagar a configuração deste iPhone? Você vai precisar do link de configuração do PC.')){idbPut('k',null).then(function(){location.reload()})}}}
+idbGet('k').then(function(K){if(K)return abrirApp(K).catch(telaErro);telaPrimeiro()}).catch(function(e){telaPrimeiro()});
 })();
 </script>
 </body></html>
