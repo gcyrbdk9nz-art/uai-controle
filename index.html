@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR" data-theme="dark"><head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1318">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -20,7 +20,8 @@ h2{font-size:19px;margin:18px 0 6px}.mu{color:#8b97a3;font-size:13.5px}
 .card{background:#171c22;border:1px solid #262d36;border-radius:16px;padding:16px;margin-top:14px}
 ol{padding-left:20px;margin:8px 0}li{margin:4px 0}
 textarea,input{width:100%;margin-top:10px;border-radius:12px;border:1px solid #2c343e;background:#0f1318;color:inherit;padding:12px;font:inherit;font-size:16px}
-textarea{min-height:80px;font:13px ui-monospace,monospace}
+textarea{min-height:80px;font-size:16px}
+html,body{overflow-x:hidden;max-width:100%}.w{width:100%;overflow-wrap:anywhere}
 button{width:100%;margin-top:10px;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:800;background:#1f9fd8;color:#fff}
 button.o{background:transparent;border:1px solid #2c343e;color:#d5dce3}
 .msg{margin-top:10px;font-weight:700}.er{color:#ff8a8a}.ok{color:#5fd796}
@@ -75,10 +76,12 @@ function telaLinkNoSafari(){document.body.innerHTML='<div class="w"><div class="
 function telaPrimeiro(){document.body.innerHTML='<div class="w"><div class="logo">UAI<b>!</b></div><div class="mu">Controle de Pagamentos · celular</div>'+
   (ios&&!instalado?'<div class="card"><h2 style="margin-top:0">1. Instale primeiro</h2><ol><li>No Safari, toque em <b>Compartilhar</b> (quadrado com seta).</li><li><b>Adicionar à Tela de Início</b> → <b>Adicionar</b>.</li><li>Feche o Safari e abra o <b>UAI!</b> pelo ícone.</li></ol><div class="mu">Faça a configuração dentro do app instalado: o iPhone guarda os dados do app separados do Safari.</div></div>':'')+
   '<div class="card"><h2 style="margin-top:0">'+(ios&&!instalado?'2. ':'')+'Configurar com o PC (só na primeira vez)</h2><ol><li>No painel do PC, segure o clique no logo <b>UAI</b> e digite a senha.</li><li>Clique em <b>Configurar o celular</b> e cole o <b>link</b> no Teams (no chat com você mesmo). Se preferir, mande o arquivo.</li><li>Aqui: cole o link na caixa abaixo (ou escolha o arquivo) e digite a mesma senha.</li></ol>'+
-  '<button class="o" id="arq">Escolher o arquivo (UAI_configurar_celular)</button><input type="file" id="fi" hidden><textarea id="tx" placeholder="cole aqui o link de configuração"></textarea>'+
+  '<button class="o" id="arq">Escolher o arquivo (UAI_configurar_celular)</button><input type="file" id="fi" hidden><button id="colar">📋 Colar o link copiado</button><textarea id="tx" placeholder="ou cole aqui o link de configuração"></textarea>'+
   '<input id="se" type="password" autocomplete="current-password" placeholder="senha (a mesma do PC)"><button id="go">Configurar</button><div class="msg" id="m"></div></div>'+
-  '<div class="mu" style="margin-top:14px">O app e os dados ficam criptografados. Sem o arquivo do seu PC e a sua senha, esta página não abre nada.</div></div>';
+  '<div class="mu" style="margin-top:14px"><b>O teclado não aparece?</b> Se só surge a barrinha com setas e ✓, o iPhone acha que há um teclado Bluetooth ligado: Ajustes → Bluetooth → desligue o teclado (ou o Bluetooth) e tente de novo.</div><div class="mu" style="margin-top:14px">O app e os dados ficam criptografados. Sem o arquivo do seu PC e a sua senha, esta página não abre nada.</div></div>';
   if(link)$('tx').value=link;
+  $('colar').onclick=function(){var m=$('m');if(!navigator.clipboard||!navigator.clipboard.readText){m.className='msg er';m.textContent='Este iPhone não deixou colar pelo botão. Toque e segure na caixa abaixo e escolha Colar.';return}
+    navigator.clipboard.readText().then(function(t){if(!/UAI1\./.test(t)){m.className='msg er';m.textContent='O que está copiado não é o link de configuração. Copie o link no Teams e tente de novo.';return}$('tx').value=t;m.className='msg ok';m.textContent='Link colado ✓ Agora digite a senha.'}).catch(function(){m.className='msg er';m.textContent='Não consegui ler a área de transferência. Toque e segure na caixa abaixo e escolha Colar.'})};
   $('arq').onclick=function(){$('fi').click()};$('fi').onchange=function(e){var f=e.target.files[0];if(f)f.text().then(function(t){if(!/UAI1\./.test(t)){$('m').className='msg er';$('m').textContent='Esse arquivo não é o de configuração do UAI ('+f.name+').';return}$('tx').value=t;$('m').className='msg ok';$('m').textContent='Arquivo carregado ✓ Agora digite a senha.'}).catch(function(){$('m').className='msg er';$('m').textContent='Não consegui ler o arquivo.'})};
   $('go').onclick=function(){var m=$('m'),senha=$('se').value;m.className='msg';m.textContent='Abrindo o pacote…';
     pacote($('tx').value,senha).then(function(P){if(!P||!P.k)throw new Error('Este pacote não é o de configuração. No PC, use “Configurar o celular”.');
