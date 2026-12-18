@@ -40,7 +40,7 @@ function idbGet(k){return db().then(function(d){return new Promise(function(ok,e
 function idbPut(k,v){return db().then(function(d){return new Promise(function(ok,er){var t=d.transaction('k','readwrite');t.objectStore('k').put(v,k);t.oncomplete=function(){ok()};t.onerror=function(){er(t.error)}})})}
 function pbkdf(senha,sal,bits){return crypto.subtle.importKey('raw',enc.encode(senha),'PBKDF2',false,['deriveBits','deriveKey']).then(function(b){
   return bits?crypto.subtle.deriveBits({name:'PBKDF2',salt:sal,iterations:IT,hash:'SHA-256'},b,256):crypto.subtle.deriveKey({name:'PBKDF2',salt:sal,iterations:IT,hash:'SHA-256'},b,{name:'AES-GCM',length:256},false,['decrypt'])})}
-function pacote(txt,senha){var m=/UAI1\.([A-Za-z0-9_-]+)/.exec(txt||'');if(!m)return Promise.reject(new Error('Não encontrei o pacote. Cole o link inteiro ou escolha o arquivo .uai.'));
+function pacote(txt,senha){var m=/UAI1\.([A-Za-z0-9_-]+)/.exec(txt||'');if(!m)return Promise.reject(new Error('Não encontrei o pacote. Cole o link inteiro na caixa (ou escolha o arquivo) antes de tocar em Configurar.'));
   var u=unb64(m[1]),fl=u[2];return pbkdf(senha,u.slice(3,19)).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(19,31)},k,u.slice(31))})
   .catch(function(){throw new Error('Senha diferente da usada no PC (ou pacote incompleto).')}).then(function(b){b=new Uint8Array(b);return fl?inflate(b):b}).then(function(b){return JSON.parse(dec.decode(b))})}
 var ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -60,12 +60,12 @@ function telaLinkNoSafari(){document.body.innerHTML='<div class="w"><div class="
 
 function telaPrimeiro(){document.body.innerHTML='<div class="w"><div class="logo">UAI<b>!</b></div><div class="mu">Controle de Pagamentos · celular</div>'+
   (ios&&!instalado?'<div class="card"><h2 style="margin-top:0">1. Instale primeiro</h2><ol><li>No Safari, toque em <b>Compartilhar</b> (quadrado com seta).</li><li><b>Adicionar à Tela de Início</b> → <b>Adicionar</b>.</li><li>Feche o Safari e abra o <b>UAI!</b> pelo ícone.</li></ol><div class="mu">Faça a configuração dentro do app instalado: o iPhone guarda os dados do app separados do Safari.</div></div>':'')+
-  '<div class="card"><h2 style="margin-top:0">'+(ios&&!instalado?'2. ':'')+'Configurar com o PC (só na primeira vez)</h2><ol><li>No painel do PC, segure o clique no logo <b>UAI</b> e digite a senha.</li><li>Clique em <b>Configurar o celular</b> e mande o arquivo para você no Teams.</li><li>Aqui: escolha o arquivo (ou cole o conteúdo) e digite a mesma senha.</li></ol>'+
-  '<button class="o" id="arq">Escolher o arquivo .uai</button><input type="file" id="fi" accept=".uai,.txt,text/plain" hidden><textarea id="tx" placeholder="ou cole aqui o conteúdo"></textarea>'+
+  '<div class="card"><h2 style="margin-top:0">'+(ios&&!instalado?'2. ':'')+'Configurar com o PC (só na primeira vez)</h2><ol><li>No painel do PC, segure o clique no logo <b>UAI</b> e digite a senha.</li><li>Clique em <b>Configurar o celular</b> e cole o <b>link</b> no Teams (no chat com você mesmo). Se preferir, mande o arquivo.</li><li>Aqui: cole o link na caixa abaixo (ou escolha o arquivo) e digite a mesma senha.</li></ol>'+
+  '<button class="o" id="arq">Escolher o arquivo (UAI_configurar_celular)</button><input type="file" id="fi" hidden><textarea id="tx" placeholder="cole aqui o link de configuração"></textarea>'+
   '<input id="se" type="password" autocomplete="current-password" placeholder="senha (a mesma do PC)"><button id="go">Configurar</button><div class="msg" id="m"></div></div>'+
   '<div class="mu" style="margin-top:14px">O app e os dados ficam criptografados. Sem o arquivo do seu PC e a sua senha, esta página não abre nada.</div></div>';
   if(link)$('tx').value=link;
-  $('arq').onclick=function(){$('fi').click()};$('fi').onchange=function(e){var f=e.target.files[0];if(f)f.text().then(function(t){$('tx').value=t;$('m').className='msg ok';$('m').textContent='Arquivo carregado. Digite a senha.'})};
+  $('arq').onclick=function(){$('fi').click()};$('fi').onchange=function(e){var f=e.target.files[0];if(f)f.text().then(function(t){if(!/UAI1\./.test(t)){$('m').className='msg er';$('m').textContent='Esse arquivo não é o de configuração do UAI ('+f.name+').';return}$('tx').value=t;$('m').className='msg ok';$('m').textContent='Arquivo carregado ✓ Agora digite a senha.'}).catch(function(){$('m').className='msg er';$('m').textContent='Não consegui ler o arquivo.'})};
   $('go').onclick=function(){var m=$('m'),senha=$('se').value;m.className='msg';m.textContent='Abrindo o pacote…';
     pacote($('tx').value,senha).then(function(P){if(!P||!P.k)throw new Error('Este pacote não é o de configuração. No PC, use “Configurar o celular”.');
       return crypto.subtle.importKey('raw',unb64(P.k),{name:'AES-GCM'},false,['decrypt']).then(function(K){
