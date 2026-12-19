@@ -52,7 +52,7 @@ var link=/UAI1\./.test(location.hash)?location.href:null;
 if(link)history.replaceState(null,'',location.pathname);
 
 function abrirApp(K){$('st').textContent='Abrindo o painel…';
-  return fetch('app.enc',{cache:'no-cache'}).catch(function(){return fetch('app.enc')}).then(function(r){if(!r.ok)throw new Error('app.enc '+r.status);return r.arrayBuffer()}).then(function(b){b=new Uint8Array(b);
+  return fetch('app.enc',{cache:'no-cache'}).catch(function(){return fetch('app.enc')}).then(function(r){if(!r.ok)throw new Error('app.enc '+r.status);return r.arrayBuffer()}).then(function(b){b=new Uint8Array(b);try{crypto.subtle.digest('SHA-256',b.slice(12)).then(function(h){localStorage.setItem('uai_app_v',[].map.call(new Uint8Array(h),function(x){return ('0'+x.toString(16)).slice(-2)}).join('').slice(0,10))})}catch(e){}
     return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},K,b.slice(12))}).then(function(b){return inflate(new Uint8Array(b))}).then(function(h){
     if(link)sessionStorage.setItem('uai_sync_link',link);
     return abrirPagina(dec.decode(h))})}
